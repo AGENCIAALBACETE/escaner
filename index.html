@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Escanear etiqueta</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #111; color: #fff; font-family: Arial, sans-serif; }
+  #arriba { padding: 10px 14px; font-size: 17px; text-align: center; background: #6B1544; }
+  #lector { width: 100%; background: #000; }
+  #lector video { width: 100% !important; object-fit: cover; }
+  #estado { text-align: center; padding: 10px; font-size: 18px; min-height: 48px; }
+  #ok { display: none; text-align: center; padding: 30px 10px; }
+  #ok .num { font: bold 26px monospace; background: #0F6E56; padding: 10px 14px; border-radius: 8px; display: inline-block; margin-top: 10px; word-break: break-all; }
+  .botones { display: flex; gap: 8px; padding: 0 12px 10px; }
+  button { flex: 1; font: bold 17px Arial, sans-serif; padding: 14px 8px; border: 0; border-radius: 8px; background: #444; color: #fff; }
+  #manual { display: none; padding: 0 12px 16px; }
+  #manual input { width: 100%; font: 22px monospace; padding: 12px; border-radius: 8px; border: 0; margin-bottom: 8px; }
+  #manual button { width: 100%; background: #6B1544; }
+  #error { color: #F7C1C1; }
+</style>
+</head>
+<body>
+<div id="arriba">Apunta al código de barras de la etiqueta</div>
+<div id="lector"></div>
+<div id="estado">Abriendo la cámara…</div>
+<div class="botones">
+  <button id="b-luz">🔦 Linterna</button>
+  <button id="b-escribir">⌨️ Escribir número</button>
+</div>
+<div id="manual">
+  <input id="numero" type="tel" inputmode="numeric" placeholder="Número de envío o de la etiqueta">
+  <button id="b-enviar">Enviar</button>
+</div>
+<div id="ok">
+  <div style="font-size:40px">✅</div>
+  <div>Código leído</div>
+  <div class="num" id="leido"></div>
+  <div style="margin-top:14px;font-size:15px;color:#ccc">Mandándolo a la oficina…</div>
+</div>
+
+<script>
+(function () {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+  const $ = id => document.getElementById(id);
+  const estado = (t, err) => { $('estado').innerHTML = err ? '<span id="error">' + t + '</span>' : t; };
+
+  let lector = null, terminado = false, ultimo = '', veces = 0, luz = false;
+
+  function mandar(codigo) {
+    if (terminado) return;
+    terminado = true;
+    try { if (lector) lector.stop().catch(() => {}); } catch (e) {}
+    try { tg.HapticFeedback.notificationOccurred('success'); } catch (e) { try { navigator.vibrate(200); } catch (e2) {} }
+    $('lector').style.display = 'none';
+    document.querySelectorAll('.botones,#manual,#estado,#arriba').forEach(x => x.style.display = 'none');
+    $('leido').textContent = codigo;
+    $('ok').style.display = 'block';
+    setTimeout(() => {
+      if (tg && tg.sendData) tg.sendData(codigo);   // llega al bot y se cierra la cámara
+      else estado('Abre esta página desde el botón 📷 Escanear del bot de Telegram.', true);
+    }, 600);
+  }
+
+  function leido(texto) {
+    const cod = String(texto || '').replace(/\D/g, '');
+    if (cod.length < 10 || cod.length > 25) return;
+    // Hay que leer el mismo código dos veces seguidas para no mandar una lectura mala
+    if (cod === ultimo) veces++; else { ultimo = cod; veces = 1; }
+    if (veces >= 2) mandar(cod);
+  }
+
+  function empezar() {
+    if (!window.Html5Qrcode) { estado('No se ha podido cargar el lector. Revisa la conexión o escribe el número.', true); return; }
+    const F = Html5QrcodeSupportedFormats;
+    lector = new Html5Qrcode('lector', {
+      formatsToSupport: [F.CODE_128, F.ITF, F.CODE_39, F.CODABAR],
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+      verbose: false
+    });
+    lector.start(
+      { facingMode: 'environment' },
+      { fps: 15, qrbox: (w, h) => ({ width: Math.floor(w * 0.92), height: Math.max(80, Math.floor(h * 0.35)) }), aspectRatio: 1.3333 },
+      leido,
+      () => {}
+    ).then(() => estado('Acerca el móvil hasta que el código ocupe casi todo el recuadro'))
+     .catch(e => estado('No puedo abrir la cámara (' + (e && e.message || e) + '). Da permiso a Telegram para usar la cámara, o escribe el número.', true));
+  }
+
+  $('b-luz').onclick = () => {
+    if (!lector) return;
+    luz = !luz;
+    lector.applyVideoConstraints({ advanced: [{ torch: luz }] })
+      .then(() => { $('b-luz').textContent = luz ? '🔦 Apagar luz' : '🔦 Linterna'; })
+      .catch(() => { luz = false; estado('Este móvil no deja encender la linterna desde aquí.', true); });
+  };
+  $('b-escribir').onclick = () => { $('manual').style.display = 'block'; $('numero').focus(); };
+  $('b-enviar').onclick = () => {
+    const cod = $('numero').value.replace(/\D/g, '');
+    if (cod.length < 8) { estado('Escribe el número completo.', true); return; }
+    mandar(cod);
+  };
+
+  empezar();
+})();
+</script>
+</body>
+</html>
