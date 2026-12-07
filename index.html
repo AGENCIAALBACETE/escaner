@@ -27,14 +27,21 @@
 <div id="arriba">Apunta al código de barras de la etiqueta</div>
 <div id="lector"></div>
 <div id="estado">Abriendo la cámara…</div>
-<div class="botones">
-  <button id="b-luz">🔦 Linterna</button>
-  <button id="b-escribir">⌨️ Escribir número</button>
+<div class="botones" id="b-reintentar-fila" style="display:none">
+  <button id="b-reintentar" style="background:#6B1544">🔄 Volver a intentar la cámara</button>
 </div>
+<div class="botones">
+  <button id="b-foto">📸 Hacer foto</button>
+  <button id="b-luz">🔦 Linterna</button>
+  <button id="b-escribir">⌨️ Escribir</button>
+</div>
+<input id="foto" type="file" accept="image/*" capture="environment" style="display:none">
+<div id="lector-foto" style="display:none"></div>
 <div id="manual">
   <input id="numero" type="tel" inputmode="numeric" placeholder="Número de envío o de la etiqueta">
   <button id="b-enviar">Enviar</button>
 </div>
+<div style="text-align:center;font-size:11px;color:#777;padding:4px">Escáner v2 · 07/12/2026</div>
 <div id="ok">
   <div style="font-size:40px">✅</div>
   <div>Código leído</div>
@@ -74,22 +81,52 @@
     if (veces >= 2) mandar(cod);
   }
 
-  function empezar() {
-    if (!window.Html5Qrcode) { estado('No se ha podido cargar el lector. Revisa la conexión o escribe el número.', true); return; }
+  const opciones = () => {
     const F = Html5QrcodeSupportedFormats;
-    lector = new Html5Qrcode('lector', {
-      formatsToSupport: [F.CODE_128, F.ITF, F.CODE_39, F.CODABAR],
-      experimentalFeatures: { useBarCodeDetectorIfSupported: true },
-      verbose: false
-    });
+    return { formatsToSupport: [F.CODE_128, F.ITF, F.CODE_39, F.CODABAR], experimentalFeatures: { useBarCodeDetectorIfSupported: true }, verbose: false };
+  };
+  let intentosCamara = 0;
+  function empezar() {
+    if (!window.Html5Qrcode) { estado('No se ha podido cargar el lector. Revisa la conexión, usa 📸 Hacer foto o escribe el número.', true); return; }
+    if (terminado) return;
+    intentosCamara++;
+    $('b-reintentar-fila').style.display = 'none';
+    estado('Abriendo la cámara…');
+    try { if (lector) lector.clear(); } catch (e) {}
+    $('lector').innerHTML = '';
+    lector = new Html5Qrcode('lector', opciones());
     lector.start(
       { facingMode: 'environment' },
       { fps: 15, qrbox: (w, h) => ({ width: Math.floor(w * 0.92), height: Math.max(80, Math.floor(h * 0.35)) }), aspectRatio: 1.3333 },
       leido,
       () => {}
     ).then(() => estado('Acerca el móvil hasta que el código ocupe casi todo el recuadro'))
-     .catch(e => estado('No puedo abrir la cámara (' + (e && e.message || e) + '). Da permiso a Telegram para usar la cámara, o escribe el número.', true));
+     .catch(e => {
+        // Telegram a veces deniega si el aviso de permiso tarda: se reintenta una vez solo
+        if (intentosCamara < 2) { setTimeout(empezar, 1500); return; }
+        estado('No se ha podido abrir la cámara. Pulsa «Volver a intentar» (y luego «Permitir»), o usa 📸 Hacer foto.', true);
+        $('b-reintentar-fila').style.display = 'flex';
+      });
   }
+  $('b-reintentar').onclick = () => { intentosCamara = 1; empezar(); };
+
+  // Plan B: foto con la cámara normal del móvil (no pide el permiso de Telegram)
+  $('b-foto').onclick = () => $('foto').click();
+  $('foto').onchange = async () => {
+    const f = $('foto').files && $('foto').files[0];
+    if (!f) return;
+    estado('Leyendo la foto…');
+    try {
+      const l2 = new Html5Qrcode('lector-foto', opciones());
+      const r = await l2.scanFile(f, false);
+      const cod = String(r || '').replace(/\D/g, '');
+      if (cod.length >= 10 && cod.length <= 25) mandar(cod);
+      else estado('He leído «' + r + '», que no parece un código de envío. Haz otra foto.', true);
+    } catch (e) {
+      estado('No encuentro el código en la foto. Hazla más cerca, recta y sin reflejos, o escribe el número.', true);
+    }
+    $('foto').value = '';
+  };
 
   $('b-luz').onclick = () => {
     if (!lector) return;
