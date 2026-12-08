@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASIGNAR ENVÍOS</title>
+<link rel="manifest" href="asignar.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<meta name="theme-color" content="#061AB1">
+<style>
+  body { margin: 0; font-family: Arial, sans-serif; background: #061AB1; color: #fff; text-align: center; padding: 30px 20px; }
+  img { width: 140px; border-radius: 28px; }
+  h1 { font-size: 26px; margin: 18px 0 8px; }
+  p { font-size: 17px; line-height: 1.5; }
+  a.boton { display: block; margin: 22px auto 0; max-width: 320px; background: #fff; color: #061AB1; font: bold 20px Arial, sans-serif; padding: 16px; border-radius: 10px; text-decoration: none; }
+  .pasos { background: rgba(255,255,255,.12); border-radius: 10px; padding: 12px 16px; text-align: left; max-width: 360px; margin: 22px auto 0; font-size: 16px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<img src="icono-512.png" alt="">
+<h1>ASIGNAR ENVÍOS</h1>
+<p id="msg">Abriendo el bot de la agencia…</p>
+<a class="boton" id="abrir" href="https://t.me/AgenciaAsignar_bot">Abrir el bot</a>
+<div class="pasos" id="pasos" style="display:none">
+  <b>Para poner el icono en el móvil:</b><br>
+  1. Pulsa los <b>3 puntos ⋮</b> de Chrome (arriba a la derecha).<br>
+  2. <b>Añadir a pantalla de inicio</b> (o <b>Instalar aplicación</b>).<br>
+  3. Pulsa <b>Instalar</b> o <b>Añadir</b>.
+</div>
+<script>
+  var esApp = /[?&]app=1/.test(location.search) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (esApp) {
+    // Abierto desde el icono: directo a Telegram, al chat del bot
+    location.href = 'tg://resolve?domain=AgenciaAsignar_bot';
+    setTimeout(function () { location.href = 'https://t.me/AgenciaAsignar_bot'; }, 1500);
+  } else {
+    document.getElementById('msg').textContent = 'Esta página sirve para poner el icono ASIGNAR ENVÍOS en la pantalla del móvil.';
+    document.getElementById('pasos').style.display = 'block';
+  }
+</script>
+</body>
+</html>
