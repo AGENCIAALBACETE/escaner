@@ -29,15 +29,21 @@
   3. Pulsa <b>Instalar</b> o <b>Añadir</b>.
 </div>
 <script>
+  var INTENT = 'intent://resolve?domain=AgenciaAsignar_bot#Intent;scheme=tg;package=org.telegram.messenger;S.browser_fallback_url=https%3A%2F%2Ft.me%2FAgenciaAsignar_bot;end';
   var esApp = /[?&]app=1/.test(location.search) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  var esAndroid = /Android/i.test(navigator.userAgent);
+  var enlace = esAndroid ? INTENT : 'tg://resolve?domain=AgenciaAsignar_bot';
+  document.getElementById('abrir').href = enlace;
   if (esApp) {
-    // Abierto desde el icono: directo a Telegram, al chat del bot
-    location.href = 'tg://resolve?domain=AgenciaAsignar_bot';
-    setTimeout(function () { location.href = 'https://t.me/AgenciaAsignar_bot'; }, 1500);
+    // Abierto desde el icono: directo a Telegram, al chat del bot (sin pasar por la página de «Start bot»)
+    document.getElementById('msg').textContent = 'Abriendo Telegram… Si no se abre solo, pulsa el botón.';
+    document.getElementById('abrir').textContent = 'ABRIR TELEGRAM';
+    location.href = enlace;
   } else {
     document.getElementById('msg').textContent = 'Esta página sirve para poner el icono ASIGNAR ENVÍOS en la pantalla del móvil.';
     document.getElementById('pasos').style.display = 'block';
   }
 </script>
+<div style="font-size:11px;opacity:.6;margin-top:20px">v2 · 09/12/2026</div>
 </body>
 </html>
