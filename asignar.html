@@ -2,48 +2,179 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>ASIGNAR ENVÍOS</title>
 <link rel="manifest" href="asignar.webmanifest">
 <link rel="icon" href="icono-192.png">
 <link rel="apple-touch-icon" href="icono-180.png">
 <meta name="theme-color" content="#061AB1">
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
-  body { margin: 0; font-family: Arial, sans-serif; background: #061AB1; color: #fff; text-align: center; padding: 30px 20px; }
-  img { width: 140px; border-radius: 28px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, sans-serif; background: #061AB1; color: #fff; text-align: center; }
+  #instalar { padding: 30px 20px; }
+  #instalar img { width: 140px; border-radius: 28px; }
   h1 { font-size: 26px; margin: 18px 0 8px; }
   p { font-size: 17px; line-height: 1.5; }
-  a.boton { display: block; margin: 22px auto 0; max-width: 320px; background: #fff; color: #061AB1; font: bold 20px Arial, sans-serif; padding: 16px; border-radius: 10px; text-decoration: none; }
   .pasos { background: rgba(255,255,255,.12); border-radius: 10px; padding: 12px 16px; text-align: left; max-width: 360px; margin: 22px auto 0; font-size: 16px; line-height: 1.6; }
+  #app { display: none; min-height: 100vh; background: #111; }
+  #arriba { padding: 12px; font-size: 18px; background: #061AB1; }
+  #lector { width: 100%; background: #000; }
+  #lector video { width: 100% !important; object-fit: cover; }
+  #estado { padding: 10px; font-size: 18px; min-height: 48px; }
+  .err { color: #F7C1C1; }
+  .botones { display: flex; gap: 8px; padding: 0 12px 10px; }
+  button, a.boton { flex: 1; display: block; font: bold 17px Arial, sans-serif; padding: 14px 8px; border: 0; border-radius: 8px; background: #444; color: #fff; text-decoration: none; }
+  #manual { display: none; padding: 0 12px 16px; }
+  #manual input { width: 100%; font: 22px monospace; padding: 12px; border-radius: 8px; border: 0; margin-bottom: 8px; }
+  #ok { display: none; padding: 30px 14px; }
+  #ok .num { font: bold 24px monospace; background: #0F6E56; padding: 10px 14px; border-radius: 8px; display: inline-block; margin: 10px 0 20px; word-break: break-all; }
+  #enviar { background: #fff; color: #061AB1; font-size: 20px; padding: 18px 8px; }
+  .ver { font-size: 11px; opacity: .6; padding: 10px; }
 </style>
 </head>
 <body>
-<img src="icono-512.png" alt="">
-<h1>ASIGNAR ENVÍOS</h1>
-<p id="msg">Abriendo el bot de la agencia…</p>
-<a class="boton" id="abrir" href="https://t.me/AgenciaAsignar_bot">Abrir el bot</a>
-<div class="pasos" id="pasos" style="display:none">
-  <b>Para poner el icono en el móvil:</b><br>
-  1. Pulsa los <b>3 puntos ⋮</b> de Chrome (arriba a la derecha).<br>
-  2. <b>Añadir a pantalla de inicio</b> (o <b>Instalar aplicación</b>).<br>
-  3. Pulsa <b>Instalar</b> o <b>Añadir</b>.
+
+<!-- Abierto en Chrome normal: instrucciones para poner el icono -->
+<div id="instalar">
+  <img src="icono-512.png" alt="">
+  <h1>ASIGNAR ENVÍOS</h1>
+  <p>Esta página sirve para poner el icono ASIGNAR ENVÍOS en la pantalla del móvil.</p>
+  <div class="pasos">
+    <b>Para poner el icono en el móvil:</b><br>
+    1. Pulsa los <b>3 puntos ⋮</b> de Chrome (arriba a la derecha).<br>
+    2. <b>Añadir a pantalla de inicio</b> (o <b>Instalar aplicación</b>).<br>
+    3. Pulsa <b>Instalar</b>.
+  </div>
+  <div class="ver">v3 · 10/12/2026</div>
 </div>
+
+<!-- Abierto desde el icono: cámara directa -->
+<div id="app">
+  <div id="arriba">Apunta al código de barras de la etiqueta</div>
+  <div id="lector"></div>
+  <div id="estado">Abriendo la cámara…</div>
+  <div class="botones" id="fila-reintentar" style="display:none"><button id="b-reintentar" style="background:#061AB1">🔄 Volver a intentar la cámara</button></div>
+  <div class="botones">
+    <button id="b-foto">📸 Hacer foto</button>
+    <button id="b-luz">🔦 Linterna</button>
+    <button id="b-escribir">⌨️ Escribir</button>
+  </div>
+  <input id="foto" type="file" accept="image/*" capture="environment" style="display:none">
+  <div id="lector-foto" style="display:none"></div>
+  <div id="manual">
+    <input id="numero" type="tel" inputmode="numeric" placeholder="Número de envío o de la etiqueta">
+    <button id="b-manual" style="width:100%;background:#061AB1">Enviar</button>
+  </div>
+  <div id="ok">
+    <div style="font-size:40px">✅</div>
+    <div>Código leído</div>
+    <div class="num" id="leido"></div>
+    <a class="boton" id="enviar" href="#">ENVIAR A LA OFICINA</a>
+    <p style="font-size:15px;color:#ccc">Se abre Telegram: pulsa <b>Iniciar</b> y el bot te contesta.</p>
+    <button id="b-otro" style="margin-top:14px">Escanear otro</button>
+  </div>
+  <div class="ver">v3 · 10/12/2026</div>
+</div>
+
 <script>
-  var INTENT = 'intent://resolve?domain=AgenciaAsignar_bot#Intent;scheme=tg;package=org.telegram.messenger;S.browser_fallback_url=https%3A%2F%2Ft.me%2FAgenciaAsignar_bot;end';
+(function () {
   var esApp = /[?&]app=1/.test(location.search) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (!esApp) return;   // en Chrome normal solo se enseñan las instrucciones
+  document.getElementById('instalar').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+
+  var $ = function (id) { return document.getElementById(id); };
   var esAndroid = /Android/i.test(navigator.userAgent);
-  var enlace = esAndroid ? INTENT : 'tg://resolve?domain=AgenciaAsignar_bot';
-  document.getElementById('abrir').href = enlace;
-  if (esApp) {
-    // Abierto desde el icono: directo a Telegram, al chat del bot (sin pasar por la página de «Start bot»)
-    document.getElementById('msg').textContent = 'Abriendo Telegram… Si no se abre solo, pulsa el botón.';
-    document.getElementById('abrir').textContent = 'ABRIR TELEGRAM';
-    location.href = enlace;
-  } else {
-    document.getElementById('msg').textContent = 'Esta página sirve para poner el icono ASIGNAR ENVÍOS en la pantalla del móvil.';
-    document.getElementById('pasos').style.display = 'block';
+  var estado = function (t, err) { $('estado').innerHTML = err ? '<span class="err">' + t + '</span>' : t; };
+  var lector = null, terminado = false, ultimo = '', veces = 0, luz = false, intentos = 0;
+
+  function enlace(cod) {
+    return esAndroid
+      ? 'intent://resolve?domain=AgenciaAsignar_bot&start=' + cod + '#Intent;scheme=tg;package=org.telegram.messenger;S.browser_fallback_url=' + encodeURIComponent('https://t.me/AgenciaAsignar_bot?start=' + cod) + ';end'
+      : 'tg://resolve?domain=AgenciaAsignar_bot&start=' + cod;
   }
+
+  function mandar(cod) {
+    if (terminado) return;
+    terminado = true;
+    try { if (lector) lector.stop().catch(function () {}); } catch (e) {}
+    try { navigator.vibrate(200); } catch (e) {}
+    ['lector', 'estado', 'manual', 'arriba', 'fila-reintentar'].forEach(function (id) { $(id).style.display = 'none'; });
+    document.querySelectorAll('.botones').forEach(function (b) { b.style.display = 'none'; });
+    $('leido').textContent = cod;
+    $('enviar').href = enlace(cod);
+    $('ok').style.display = 'block';
+    setTimeout(function () { location.href = enlace(cod); }, 400);   // intenta abrir Telegram solo; si no, el botón
+  }
+
+  function leido(texto) {
+    var cod = String(texto || '').replace(/\D/g, '');
+    if (cod.length < 10 || cod.length > 25) return;
+    if (cod === ultimo) veces++; else { ultimo = cod; veces = 1; }
+    if (veces >= 2) mandar(cod);   // el mismo código dos veces seguidas, para no mandar una lectura mala
+  }
+
+  function opciones() {
+    var F = Html5QrcodeSupportedFormats;
+    return { formatsToSupport: [F.CODE_128, F.ITF, F.CODE_39, F.CODABAR], experimentalFeatures: { useBarCodeDetectorIfSupported: true }, verbose: false };
+  }
+
+  function empezar() {
+    if (!window.Html5Qrcode) { estado('No se ha podido cargar el lector. Revisa la conexión o escribe el número.', true); return; }
+    if (terminado) return;
+    intentos++;
+    $('fila-reintentar').style.display = 'none';
+    estado('Abriendo la cámara…');
+    try { if (lector) lector.clear(); } catch (e) {}
+    $('lector').innerHTML = '';
+    lector = new Html5Qrcode('lector', opciones());
+    lector.start({ facingMode: 'environment' },
+      { fps: 15, qrbox: function (w, h) { return { width: Math.floor(w * 0.92), height: Math.max(80, Math.floor(h * 0.35)) }; }, aspectRatio: 1.3333 },
+      leido, function () {})
+      .then(function () { estado('Acerca el móvil hasta que el código ocupe casi todo el recuadro'); })
+      .catch(function () {
+        if (intentos < 2) { setTimeout(empezar, 1500); return; }
+        estado('No se ha podido abrir la cámara. Pulsa «Volver a intentar» y luego «Permitir», o usa 📸 Hacer foto.', true);
+        $('fila-reintentar').style.display = 'flex';
+      });
+  }
+
+  $('b-reintentar').onclick = function () { intentos = 1; empezar(); };
+  $('b-luz').onclick = function () {
+    if (!lector) return;
+    luz = !luz;
+    lector.applyVideoConstraints({ advanced: [{ torch: luz }] })
+      .then(function () { $('b-luz').textContent = luz ? '🔦 Apagar luz' : '🔦 Linterna'; })
+      .catch(function () { luz = false; estado('Este móvil no deja encender la linterna desde aquí.', true); });
+  };
+  $('b-escribir').onclick = function () { $('manual').style.display = 'block'; $('numero').focus(); };
+  $('b-manual').onclick = function () {
+    var cod = $('numero').value.replace(/\D/g, '');
+    if (cod.length < 8) { estado('Escribe el número completo.', true); return; }
+    mandar(cod);
+  };
+  $('b-foto').onclick = function () { $('foto').click(); };
+  $('foto').onchange = function () {
+    var f = $('foto').files && $('foto').files[0];
+    if (!f) return;
+    estado('Leyendo la foto…');
+    new Html5Qrcode('lector-foto', opciones()).scanFile(f, false).then(function (r) {
+      var cod = String(r || '').replace(/\D/g, '');
+      if (cod.length >= 10 && cod.length <= 25) mandar(cod);
+      else estado('Eso no parece un código de envío. Haz otra foto.', true);
+    }).catch(function () { estado('No encuentro el código en la foto. Hazla más cerca, recta y sin reflejos.', true); });
+    $('foto').value = '';
+  };
+  $('b-otro').onclick = function () { location.reload(); };
+
+  // Al volver a la app desde Telegram, empieza otra vez con la cámara
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && terminado) location.reload();
+  });
+
+  empezar();
+})();
 </script>
-<div style="font-size:11px;opacity:.6;margin-top:20px">v2 · 09/12/2026</div>
 </body>
 </html>
