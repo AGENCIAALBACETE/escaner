@@ -46,7 +46,7 @@
     2. <b>Añadir a pantalla de inicio</b> (o <b>Instalar aplicación</b>).<br>
     3. Pulsa <b>Instalar</b>.
   </div>
-  <div class="ver">v3 · 10/12/2026</div>
+  <div class="ver">v4 · 11/12/2026</div>
 </div>
 
 <!-- Abierto desde el icono: cámara directa -->
@@ -74,7 +74,7 @@
     <p style="font-size:15px;color:#ccc">Se abre Telegram: pulsa <b>Iniciar</b> y el bot te contesta.</p>
     <button id="b-otro" style="margin-top:14px">Escanear otro</button>
   </div>
-  <div class="ver">v3 · 10/12/2026</div>
+  <div class="ver">v4 · 11/12/2026</div>
 </div>
 
 <script>
@@ -91,7 +91,7 @@
 
   function enlace(cod) {
     return esAndroid
-      ? 'intent://resolve?domain=AgenciaAsignar_bot&start=' + cod + '#Intent;scheme=tg;package=org.telegram.messenger;S.browser_fallback_url=' + encodeURIComponent('https://t.me/AgenciaAsignar_bot?start=' + cod) + ';end'
+      ? 'intent://resolve?domain=AgenciaAsignar_bot&start=' + cod + '#Intent;scheme=tg;S.browser_fallback_url=' + encodeURIComponent('https://t.me/AgenciaAsignar_bot?start=' + cod) + ';end'
       : 'tg://resolve?domain=AgenciaAsignar_bot&start=' + cod;
   }
 
