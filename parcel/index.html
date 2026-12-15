@@ -22,7 +22,8 @@
   <img src="icono-512.png" alt="">
   <a id="ir" href="#">🏪 PARCEL CERRADO</a>
   <p>Abre Telegram y el bot te saca la lista de parcels.<br>Si te sale el botón <b>Iniciar</b>, púlsalo.</p>
-  <small>v1 · 15/12/2026</small>
+  <p id="aviso" style="display:none;background:#fff;color:#061AB1;padding:12px;border-radius:10px;font-weight:bold">Para poner el icono: toca ⋮ arriba a la derecha → <u>Instalar</u></p>
+  <small>v2 · 15/12/2026</small>
 </main>
 <script>
   // Abre el chat de @AgenciaAsignar_bot con «/start parcel»
@@ -31,7 +32,11 @@
   var tg = 'tg://resolve?domain=' + BOT + '&start=parcel';
   var url = /android/i.test(navigator.userAgent) ? intent : tg;
   document.getElementById('ir').href = url;
-  setTimeout(function () { location.href = url; }, 300);
+  // Solo salta solo a Telegram cuando se abre desde el icono instalado.
+  // Abierta en Chrome normal se queda quieta, para poder darle a ⋮ → Instalar.
+  var instalada = window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches;
+  if (instalada) setTimeout(function () { location.href = url; }, 300);
+  else document.getElementById('aviso').style.display = 'block';
 </script>
 </body>
 </html>
