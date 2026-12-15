@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PARCEL CERRADO</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<meta name="theme-color" content="#F39200">
+<style>
+  html,body{margin:0;height:100%;background:#F39200;font-family:sans-serif;color:#fff}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px;box-sizing:border-box;text-align:center}
+  img{width:150px;height:150px;border-radius:24px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  a{display:block;width:100%;max-width:360px;padding:26px 10px;background:#061AB1;color:#fff;font-size:24px;font-weight:bold;text-decoration:none;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  p{margin:0;font-size:16px;max-width:360px}
+  small{opacity:.8}
+</style>
+</head>
+<body>
+<main>
+  <img src="icono-512.png" alt="">
+  <a id="ir" href="#">🏪 PARCEL CERRADO</a>
+  <p>Abre Telegram y el bot te saca la lista de parcels.<br>Si te sale el botón <b>Iniciar</b>, púlsalo.</p>
+  <small>v1 · 15/12/2026</small>
+</main>
+<script>
+  // Abre el chat de @AgenciaAsignar_bot con «/start parcel»
+  var BOT = 'AgenciaAsignar_bot';
+  var intent = 'intent://resolve?domain=' + BOT + '&start=parcel#Intent;scheme=tg;package=org.telegram.messenger;end';
+  var tg = 'tg://resolve?domain=' + BOT + '&start=parcel';
+  var url = /android/i.test(navigator.userAgent) ? intent : tg;
+  document.getElementById('ir').href = url;
+  setTimeout(function () { location.href = url; }, 300);
+</script>
+</body>
+</html>
